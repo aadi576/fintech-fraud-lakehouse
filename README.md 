@@ -14,6 +14,39 @@ Built with **Databricks, PySpark, Delta Lake (ACID storage), DuckDB (distributed
 
 ## 🏛️ System Architecture
 
+              ┌────────────────────────────────────────────────────────┐
+                │          Global Payment Gateway Stream (Stripe)        │
+                └───────────────────────────┬────────────────────────────┘
+                                            │ Batch Ingestion (JSON)
+                                            ▼
+                ┌────────────────────────────────────────────────────────┐
+                │                      BRONZE LAYER                      │
+                │  • PCI-DSS PII Masking: SHA-256 Card Hashing           │
+                │  • Immutable Append-Only Audit Envelopes (UUID, ISO)   │
+                └───────────────────────────┬────────────────────────────┘
+                                            │ Schema Enforcement & Deduplication
+                                            ▼
+                ┌────────────────────────────────────────────────────────┐
+                │                      SILVER LAYER                      │
+                │  • Strict PyArrow Schema Validation                    │
+                │  • Delta Lake MERGE (Upsert) Change Data Capture (CDC) │
+                │  • Zero-Duplicate Transaction Ledger                   │
+                └───────────────────────────┬────────────────────────────┘
+                                            │ Distributed Window Functions & SQL Scoring
+                                            ▼
+                ┌────────────────────────────────────────────────────────┐
+                │                       GOLD LAYER                       │
+                │  • Card Swipe Velocity Frequency & Exposure Aggregates │
+                │  • Physical Disk Partitioning: (fraud_risk_tier)       │
+                │  • Delta Z-ORDER Indexing on (transaction_id)          │
+                └───────────────────────────┬────────────────────────────┘
+                                            │ Live Consumption
+                                            ▼
+                ┌────────────────────────────────────────────────────────┐
+                │         SENTINEL Executive Fraud Command Center        │
+                │         (Tailwind CSS + Glassmorphism + ApexCharts)    │
+                └────────────────────────────────────────────────────────┘
+
 
 ---
 
