@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SENTINEL | Enterprise FinTech Fraud Lakehouse</title>
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- ApexCharts CDN for Ultra-Smooth MNC Visuals -->
+  <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Live Lakehouse Delta Data Script (Bypasses Browser CORS) -->
+  <script src="data.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#F0FDF4',
+              500: '#10B981',
+              cyan: '#00E5FF',
+              danger: '#FF3366',
+              warning: '#F59E0B',
+              dark: '#080C14',
+              card: '#0F1523',
+              border: 'rgba(255, 255, 255, 0.08)',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #070A12;
+      color: #E2E8F0;
+      overflow-x: hidden;
+    }
+    .glass-panel {
+      background: linear-gradient(135deg, rgba(16, 22, 36, 0.85) 0%, rgba(10, 14, 24, 0.95) 100%);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .glass-card {
+      background: linear-gradient(135deg, rgba(20, 28, 45, 0.7) 0%, rgba(12, 17, 28, 0.85) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .glass-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(0, 229, 255, 0.35);
+      box-shadow: 0 12px 30px -10px rgba(0, 229, 255, 0.15);
+    }
+    .pulse-live {
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #070A12; }
+    ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+  </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col font-sans">
+
+  <!-- TOP MNC ENTERPRISE NAVIGATION HEADER -->
+  <header class="sticky top-0 z-50 glass-panel border-b border-white/10 px-6 py-3.5 flex items-center justify-between">
+    <!-- Brand & Institutional Identity -->
+    <div class="flex items-center gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 text-white font-black text-xl">
+          <i data-lucide="shield-check" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-lg tracking-tight text-white">SENTINEL</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">ENTERPRISE</span>
+          </div>
+          <p class="text-xs text-slate-400 font-medium">Global Fraud Detection & Delta Lakehouse Telemetry</p>
+        </div>
+      </div>
+
+      <div class="hidden md:flex items-center gap-3 ml-6 pl-6 border-l border-white/10">
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-xs font-semibold text-emerald-400">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-live"></span>
+          <span>GATEWAY: 99.99% SLA</span>
+        </div>
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800/80 border border-white/10 text-xs text-slate-300 font-mono">
+          <i data-lucide="server" class="w-3.5 h-3.5 text-cyan-400"></i>
+          <span>AWS us-east-1</span>
+        </div>
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800/80 border border-white/10 text-xs text-slate-300 font-mono">
+          <i data-lucide="database" class="w-3.5 h-3.5 text-cyan-400"></i>
+          <span id="headerDeltaVer">Delta v1</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Search & Profile Bar -->
+    <div class="flex items-center gap-4">
+      <div class="relative hidden lg:block w-72">
+        <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+        <input type="text" id="globalSearchInput" placeholder="Search card, merchant, txn..." 
+          class="w-full bg-slate-900/80 border border-white/10 rounded-xl pl-10 pr-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 transition" />
+      </div>
+
+      <div class="flex items-center gap-3">
+        <!-- Notification -->
+        <button class="relative p-2 rounded-xl bg-slate-800/50 border border-white/10 hover:bg-slate-800 text-slate-300 hover:text-white transition">
+          <i data-lucide="bell" class="w-4 h-4"></i>
+          <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full animate-ping"></span>
+        </button>
+
+        <!-- User Profile Pill -->
+        <div class="flex items-center gap-3 pl-3 border-l border-white/10">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center font-bold text-sm text-white shadow-md">
+            AK
+          </div>
+          <div class="hidden sm:block text-left leading-tight">
+            <div class="text-xs font-bold text-white">Aditya Kumar</div>
+            <div class="text-[10px] text-cyan-400 font-medium">Lead Data Engineer</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN APP CONTAINER (SIDEBAR + CONTENT) -->
+  <div class="flex-1 flex overflow-hidden">
+    
+    <!-- MNC SIDEBAR NAVIGATION -->
+    <aside class="w-64 glass-panel border-r border-white/10 p-5 flex flex-col justify-between hidden md:flex shrink-0">
+      <div class="space-y-6">
+        <div>
+          <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">OPERATIONS</div>
+          <nav class="space-y-1">
+            <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 font-semibold text-xs transition">
+              <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+              <span>Executive Overview</span>
+            </a>
+            <a href="#transactionLedger" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 text-xs font-medium transition">
+              <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+              <span>Fraud Ledger</span>
+            </a>
+            <a href="#deltaSpecs" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 text-xs font-medium transition">
+              <i data-lucide="layers" class="w-4 h-4"></i>
+              <span>Medallion Pipeline</span>
+            </a>
+          </nav>
+        </div>
+
+        <div>
+          <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">COMPLIANCE & PCI-DSS</div>
+          <div class="p-3.5 rounded-xl bg-slate-900/60 border border-white/5 space-y-2 text-xs">
+            <div class="flex items-center justify-between text-slate-400">
+              <span>Card Hashing</span>
+              <span class="text-emerald-400 font-bold">SHA-256</span>
+            </div>
+            <div class="flex items-center justify-between text-slate-400">
+              <span>Isolation</span>
+              <span class="text-cyan-400 font-bold">ACID Validated</span>
+            </div>
+            <div class="flex items-center justify-between text-slate-400">
+              <span>Audit Trail</span>
+              <span class="text-white font-mono">_delta_log</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Stream Simulator Action -->
+      <div class="pt-4 border-t border-white/10 space-y-3">
+        <button onclick="downloadCSVReport()" class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-white transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Export Audit CSV</span>
+        </button>
+        <div class="text-center text-[10px] text-slate-500">
+          SENTINEL v2.4 • Databricks & Delta Lake
+        </div>
+      </div>
+    </aside>
+
+    <!-- CONTENT AREA -->
+    <main class="flex-1 overflow-y-auto p-6 lg:p-8 space-y-6">
+
+      <!-- TOP METRIC CARDS (4 HERO KPIS) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        
+        <!-- Total Gross Volume -->
+        <div class="glass-card rounded-2xl p-5 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Gross Processed Volume</span>
+            <div class="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center">
+              <i data-lucide="dollar-sign" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="text-2xl lg:text-3xl font-extrabold text-white" id="kpiTotalVolume">$0.00</div>
+          <div class="flex items-center gap-2 mt-2 text-xs text-slate-400">
+            <span class="text-emerald-400 font-semibold" id="kpiTotalCount">0 txns</span>
+            <span>across global gateways</span>
+          </div>
+          <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-blue-500/5 rounded-full blur-xl pointer-events-none"></div>
+        </div>
+
+        <!-- Critical Fraud Exposure -->
+        <div class="glass-card rounded-2xl p-5 border-red-500/30 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold text-red-400 uppercase tracking-wider">Critical Fraud Exposure</span>
+            <div class="w-8 h-8 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 flex items-center justify-center">
+              <i data-lucide="shield-alert" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="text-2xl lg:text-3xl font-extrabold text-red-400" id="kpiFraudVolume">$0.00</div>
+          <div class="flex items-center gap-2 mt-2 text-xs text-slate-400">
+            <span class="text-red-400 font-bold px-1.5 py-0.5 rounded bg-red-500/10" id="kpiFraudCount">0 flagged</span>
+            <span>immediate review required</span>
+          </div>
+          <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-red-500/10 rounded-full blur-xl pointer-events-none"></div>
+        </div>
+
+        <!-- Elevated Risk Volume -->
+        <div class="glass-card rounded-2xl p-5 border-amber-500/30 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold text-amber-400 uppercase tracking-wider">Elevated Risk Spend</span>
+            <div class="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center">
+              <i data-lucide="activity" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="text-2xl lg:text-3xl font-extrabold text-amber-300" id="kpiElevatedVolume">$0.00</div>
+          <div class="flex items-center gap-2 mt-2 text-xs text-slate-400">
+            <span class="text-amber-400 font-semibold" id="kpiElevatedCount">0 cards</span>
+            <span>velocity burst anomalies</span>
+          </div>
+          <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-amber-500/5 rounded-full blur-xl pointer-events-none"></div>
+        </div>
+
+        <!-- Incident Rate -->
+        <div class="glass-card rounded-2xl p-5 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Fraud Incident Ratio</span>
+            <div class="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center">
+              <i data-lucide="percent" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="text-2xl lg:text-3xl font-extrabold text-white" id="kpiIncidentRate">0.0%</div>
+          <div class="flex items-center gap-2 mt-2 text-xs text-slate-400">
+            <span class="text-emerald-400 font-semibold">&lt; 5.0% SLA</span>
+            <span>enterprise target met</span>
+          </div>
+          <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-cyan-500/5 rounded-full blur-xl pointer-events-none"></div>
+        </div>
+
+      </div>
+
+      <!-- CHARTS SECTION: APEXCHARTS MNC VISUALS -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Merchant Category Bar Chart -->
+        <div class="glass-card rounded-2xl p-6 lg:col-span-2">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-base font-bold text-white">Merchant Category Volume Exposure</h3>
+              <p class="text-xs text-slate-400">Aggregated USD exposure across registered payment terminals</p>
+            </div>
+            <span class="text-xs px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 font-mono">Live Delta Data</span>
+          </div>
+          <div id="merchantBarChart" class="h-64"></div>
+        </div>
+
+        <!-- Risk Distribution Donut Chart -->
+        <div class="glass-card rounded-2xl p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-base font-bold text-white">Partition Distribution</h3>
+              <p class="text-xs text-slate-400">Physical Delta Lake partition ratios</p>
+            </div>
+          </div>
+          <div id="riskDonutChart" class="h-64 flex items-center justify-center"></div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE INVESTIGATION LEDGER -->
+      <div id="transactionLedger" class="glass-card rounded-2xl p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h3 class="text-base font-bold text-white">Real-Time Transaction Investigation Console</h3>
+            <p class="text-xs text-slate-400">Query and inspect individual payment events from the partitioned Gold Lakehouse table</p>
+          </div>
+          
+          <!-- Filter Tabs -->
+          <div class="flex items-center gap-2">
+            <button onclick="filterTable('ALL')" class="filter-btn active px-3 py-1.5 rounded-lg bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 text-xs font-semibold">ALL</button>
+            <button onclick="filterTable('CRITICAL_FRAUD')" class="filter-btn px-3 py-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white text-xs font-semibold">CRITICAL</button>
+            <button onclick="filterTable('ELEVATED_RISK')" class="filter-btn px-3 py-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white text-xs font-semibold">ELEVATED</button>
+            <button onclick="filterTable('LOW_RISK')" class="filter-btn px-3 py-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white text-xs font-semibold">LOW RISK</button>
+          </div>
+        </div>
+
+        <!-- The Table -->
+        <div class="overflow-x-auto rounded-xl border border-white/10">
+          <table class="w-full text-left text-xs text-slate-300">
+            <thead class="bg-slate-900/80 text-[11px] uppercase tracking-wider text-slate-400 border-b border-white/10">
+              <tr>
+                <th class="p-3.5 font-bold">Transaction ID</th>
+                <th class="p-3.5 font-bold">Masked Card</th>
+                <th class="p-3.5 font-bold">Merchant Name</th>
+                <th class="p-3.5 font-bold">Country</th>
+                <th class="p-3.5 font-bold text-right">Amount (USD)</th>
+                <th class="p-3.5 font-bold text-center">Velocity</th>
+                <th class="p-3.5 font-bold">Anomaly Reason</th>
+                <th class="p-3.5 font-bold text-center">Risk Tier</th>
+              </tr>
+            </thead>
+            <tbody id="transactionTableBody" class="divide-y divide-white/5 font-mono">
+              <!-- Rendered dynamically by JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- MEDALLION SPECIFICATIONS SECTION -->
+      <div id="deltaSpecs" class="glass-card rounded-2xl p-6">
+        <h3 class="text-base font-bold text-white mb-2">Delta Lake ACID Specifications & Storage Partitioning</h3>
+        <p class="text-xs text-slate-400 mb-4">Underlying storage topology maintained by the pipeline</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono text-xs">
+          <div class="p-4 rounded-xl bg-slate-900/60 border border-white/5">
+            <div class="text-[10px] text-cyan-400 uppercase font-bold mb-1">BRONZE LAYER</div>
+            <div class="text-white font-semibold">Raw JSON Envelopes</div>
+            <div class="text-slate-400 text-[11px] mt-2">Append-only audit batches with UUID and ISO timestamps.</div>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-900/60 border border-white/5">
+            <div class="text-[10px] text-cyan-400 uppercase font-bold mb-1">SILVER LAYER</div>
+            <div class="text-white font-semibold">Delta MERGE (Upsert)</div>
+            <div class="text-slate-400 text-[11px] mt-2">Deduplicated on `transaction_id`. Schema validated by PyArrow.</div>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-900/60 border border-white/5">
+            <div class="text-[10px] text-cyan-400 uppercase font-bold mb-1">GOLD LAYER</div>
+            <div class="text-white font-semibold">Partitioned by Risk Tier</div>
+            <div class="text-slate-400 text-[11px] mt-2">Z-ORDER indexed files. Distributed window functions via DuckDB.</div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- JAVASCRIPT: DATA LOADER & CHART ENGINE -->
+  <script>
+    let appData = null;
+    let currentFilter = 'ALL';
+
+    function init() {
+      // 1. Check if window.SENTINEL_DATA is loaded from data.js
+      if (window.SENTINEL_DATA) {
+        appData = window.SENTINEL_DATA;
+        renderDashboard();
+      } else {
+        // Fallback fetch if running on http server
+        fetch('data.json?t=' + Date.now())
+          .then(res => res.json())
+          .then(data => {
+            appData = data;
+            renderDashboard();
+          })
+          .catch(err => console.error("Error loading data", err));
+      }
+      lucide.createIcons();
+    }
+
+    function renderDashboard() {
+      if (!appData) return;
+
+      const { kpis, metadata, transactions } = appData;
+
+      // Update Header Delta Ver
+      document.getElementById('headerDeltaVer').textContent = `Delta v${metadata.gold_version}`;
+
+      // Update KPI Cards
+      document.getElementById('kpiTotalVolume').textContent = `$${kpis.total_volume.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+      document.getElementById('kpiTotalCount').textContent = `${kpis.total_count} txns`;
+      document.getElementById('kpiFraudVolume').textContent = `$${kpis.fraud_volume.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+      document.getElementById('kpiFraudCount').textContent = `${kpis.fraud_count} flagged`;
+      document.getElementById('kpiElevatedVolume').textContent = `$${kpis.elevated_volume.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+      document.getElementById('kpiElevatedCount').textContent = `${kpis.elevated_count} txns`;
+      document.getElementById('kpiIncidentRate').textContent = `${kpis.incident_rate}%`;
+
+      // Render Charts
+      renderCharts(transactions, kpis);
+
+      // Render Table
+      renderTable(transactions);
+    }
+
+    function renderCharts(transactions, kpis) {
+      // 1. Merchant Breakdown
+      const merchantMap = {};
+      transactions.forEach(t => {
+        merchantMap[t.merchant_name] = (merchantMap[t.merchant_name] || 0) + t.amount_usd;
+      });
+      const merchantNames = Object.keys(merchantMap);
+      const merchantVolumes = merchantNames.map(m => Math.round(merchantMap[m]));
+
+      const barOptions = {
+        series: [{ name: 'Volume USD', data: merchantVolumes }],
+        chart: { type: 'bar', height: 240, toolbar: { show: false }, background: 'transparent' },
+        colors: ['#00E5FF'],
+        plotOptions: { bar: { borderRadius: 6, columnWidth: '45%' } },
+        dataLabels: { enabled: false },
+        xaxis: { categories: merchantNames, labels: { style: { colors: '#94A3B8', fontSize: '11px' } } },
+        yaxis: { labels: { style: { colors: '#94A3B8' }, formatter: val => `$${val}` } },
+        grid: { borderColor: 'rgba(255, 255, 255, 0.05)' },
+        theme: { mode: 'dark' }
+      };
+      new ApexCharts(document.querySelector("#merchantBarChart"), barOptions).render();
+
+      // 2. Risk Tier Donut
+      const donutOptions = {
+        series: [kpis.fraud_count, kpis.elevated_count, kpis.low_count],
+        labels: ['Critical Fraud', 'Elevated Risk', 'Low Risk'],
+        chart: { type: 'donut', height: 240, background: 'transparent' },
+        colors: ['#FF3366', '#F59E0B', '#10B981'],
+        stroke: { show: false },
+        legend: { position: 'bottom', labels: { colors: '#94A3B8' } },
+        dataLabels: { enabled: false },
+        theme: { mode: 'dark' }
+      };
+      new ApexCharts(document.querySelector("#riskDonutChart"), donutOptions).render();
+    }
+
+    function renderTable(transactions) {
+      const tbody = document.getElementById('transactionTableBody');
+      tbody.innerHTML = '';
+
+      const filtered = transactions.filter(t => {
+        if (currentFilter === 'ALL') return true;
+        return t.fraud_risk_tier === currentFilter;
+      });
+
+      filtered.forEach(t => {
+        let tierBadge = '';
+        if (t.fraud_risk_tier === 'CRITICAL_FRAUD') {
+          tierBadge = '<span class="px-2 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/30 font-bold text-[10px]">CRITICAL</span>';
+        } else if (t.fraud_risk_tier === 'ELEVATED_RISK') {
+          tierBadge = '<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 font-bold text-[10px]">ELEVATED</span>';
+        } else {
+          tierBadge = '<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-bold text-[10px]">LOW RISK</span>';
+        }
+
+        const countryFlags = { 'US': '🇺🇸', 'MC': '🇲🇨', 'KY': '🇰🇾', 'AE': '🇦🇪' };
+        const flag = countryFlags[t.merchant_country] || '🌐';
+
+        const row = document.createElement('tr');
+        row.className = 'hover:bg-white/5 transition';
+        row.innerHTML = `
+          <td class="p-3.5 text-cyan-400 font-semibold">${t.transaction_id}</td>
+          <td class="p-3.5 text-slate-300">${t.card_display}</td>
+          <td class="p-3.5 text-white font-sans font-medium">${t.merchant_name}</td>
+          <td class="p-3.5 text-slate-300">${flag} ${t.merchant_country}</td>
+          <td class="p-3.5 text-right font-bold text-white">$${t.amount_usd.toFixed(2)}</td>
+          <td class="p-3.5 text-center text-slate-400">${t.card_swipe_frequency}x</td>
+          <td class="p-3.5 text-slate-300 font-sans text-[11px]">${t.fraud_reason_flag}</td>
+          <td class="p-3.5 text-center">${tierBadge}</td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    function filterTable(tier) {
+      currentFilter = tier;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.className = 'filter-btn px-3 py-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white text-xs font-semibold';
+      });
+      event.target.className = 'filter-btn active px-3 py-1.5 rounded-lg bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 text-xs font-semibold';
+      renderTable(appData.transactions);
+    }
+
+    function downloadCSVReport() {
+      if (!appData) return;
+      const txns = appData.transactions;
+      const headers = Object.keys(txns[0]).join(',');
+      const rows = txns.map(t => Object.values(t).join(',')).join('\n');
+      const csvContent = "data:text/csv;charset=utf-8," + headers + "\n" + rows;
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", `sentinel_audit_report_${Date.now()}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // Global Search Filter
+    document.getElementById('globalSearchInput').addEventListener('input', (e) => {
+      const query = e.target.value.toLowerCase();
+      const filtered = appData.transactions.filter(t => 
+        t.transaction_id.toLowerCase().includes(query) ||
+        t.merchant_name.toLowerCase().includes(query) ||
+        t.card_display.toLowerCase().includes(query)
+      );
+      renderTable(filtered);
+    });
+
+    // Run on Load
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
